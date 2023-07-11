@@ -1,5 +1,8 @@
+# Jouleverse见证节点配置指南
+
 作者：Jacky.L
-# **1、准备机器&系统&网络**
+
+## **1、准备机器&系统&网络**
 
 ● 1.1、准备好机器，可以是云服务器（阿里云/腾讯云/青云），也可以是本地的笔记本/电脑
 
@@ -21,7 +24,7 @@
 
 ![图片](https://user-images.githubusercontent.com/86768179/228611150-9588e540-f542-4b16-b220-fbc310f245d4.png)
 
-# **2、安装依赖 Docker**
+## **2、安装依赖 Docker**
 
 ● 此处以Ubuntu系统举例，可以直接按下面的命令来安装，也可以参考Docker官方文档：https://docs.docker.com/engine/install/ubuntu/
 
@@ -45,7 +48,9 @@
 > sudo docker run hello-world
 ```
 ![图片](https://user-images.githubusercontent.com/86768179/228623734-f79b96e4-b72a-4e69-b029-a9c68ed6a662.png)
-# **3、运行Jouleverse见证节点**
+
+## **3、运行Jouleverse见证节点**
+
 * 3个命令即可运行出一个见证节点
 ```
 -- 3.1、初始化挂载目录 （本地新建data目录可以自己定制，但在后面run镜像时需要将data挂载上)
@@ -55,7 +60,9 @@
 -- 3.3、运行Jouleverse见证节点
 > sudo docker run --name yuanma_chain_ubt -v /data:/data -p 8000:8000 -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -itd registry.cn-qingdao.aliyuncs.com/yuanma_chain/yuanma_chain_ubt:1.3 /bin/bash -c "/yuanma_chain/bin/ini_yuanma_chain.sh"
 ```
+
 * 查看运行状态
+
 ```
 -- 查看镜像运行状态
 > docker ps
@@ -71,6 +78,7 @@
 > admin.peers 
 
 ```
+
 * 查看运行中的镜像
 ![图片](https://user-images.githubusercontent.com/86768179/228627014-59361b01-2306-48ac-ad10-6a41529f7439.png)
 
