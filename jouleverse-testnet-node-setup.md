@@ -81,6 +81,7 @@ scp -i ~/id_rsa.testnet testnet@rpc.jnsdao.com:/pub/upload/testnet-node-20230906
 请输入口令：【口令另行告知】
 
 > 注1：第一次执行 scp 会询问 Are you sure you want to continue connecting (yes/no/[fingerprint])? 这时候要回答 yes 回车。
+
 > 注2: 如果看到提示说 Permissions 0640 for .../id_rsa.testnet are too open. 这说明文件权限过于开放。先执行命令 chmod 0600 id_rsa.testnet ，然后再重新执行上面的 scp 命令即可。
 
 正确执行就应该会看到显示软件包的下载进度，直至100%。如果没有看到，请检查是否输错了命令，或者输错了口令。
@@ -190,6 +191,7 @@ sudo docker logs -n 100 -f jouleverse-testnet
 按 Ctrl+C 退出观察。
 
 > 注1：如果节点正确启动，应该能看到日志里显示，节点已经像见证节点一样正常下载区块数据。但是，不能出块，会出现错误信息 Block sealing failed     err="unauthorized signer" ，这是正常情况，因为此时你的节点还没有被DAO投票批准成为合法的记账节点。
+
 > 注2：如果日志中出现 BAD BLOCK 这样的错误，并且无法正常同步最新的区块链数据，那么表示节点设置有问题（或者区块链出了问题），请截屏或者复制日志发到节点交流群里，和大家进行讨论，探明问题原因。
 
 
