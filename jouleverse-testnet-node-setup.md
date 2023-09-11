@@ -1,6 +1,7 @@
 # Jouleverse Testnet 搭建指南
 
 版本：
+* 1.1 evan.j 2023.9.11 增补了keystore教程链接，以及若干细节问题的解决方法
 * 1.0 evan.j 2023.9.6
 
 ## PoWh激励标准
@@ -21,6 +22,8 @@
 ## 账户准备
 
 keystore是一种把私钥加密保存在文本文件中的技术。keystore文件是加密保存了私钥的文本文件（json格式）。可以用 https://vanity-eth.tk/ 这个工具生成。记住keystore对应的地址（下文称为“签块地址”），并把keystore文件下载到电脑上，重命名为testnet.keystore 。请妥善保管keystore文件并记住其解锁密码。稍后需要将该文件放到云主机上面去。
+
+《教程：使用Vanity-ETH地址生成器创建keystore账户》：https://mp.weixin.qq.com/s/MUBWPodZ8V3_qqOcSTs8Aw
 
 另外挑选一个普通的地址（可以是MetaMask钱包地址，最好余额是零，以便于观察产生的记账收入），用来接收记账收入（手续费收入，如果你出快且打包了交易，交易支付的gas fee就会转入该地址）。下文称为“收入地址”。
 
@@ -77,8 +80,14 @@ scp -i ~/id_rsa.testnet testnet@rpc.jnsdao.com:/pub/upload/testnet-node-20230906
 看到 Enter passphrase for key './id_rsa.testnet':
 请输入口令：【口令另行告知】
 
+> 注1：第一次执行 scp 会询问 Are you sure you want to continue connecting (yes/no/[fingerprint])? 这时候要回答 yes 回车。
+> 注2: 如果看到提示说 Permissions 0640 for .../id_rsa.testnet are too open. 这说明文件权限过于开放。先执行命令 chmod 0600 id_rsa.testnet ，然后再重新执行上面的 scp 命令即可。
 
-在终端输入命令，验证一下你下载了正确的、未被篡改的软件包：
+正确执行就应该会看到显示软件包的下载进度，直至100%。如果没有看到，请检查是否输错了命令，或者输错了口令。
+
+---
+在终端输入下面的命令，验证一下你下载了正确的、未被篡改的软件包：
+
 ```
 shasum testnet-node-20230906.tar.gz
 ```
@@ -179,6 +188,10 @@ sudo docker logs -n 100 -f jouleverse-testnet
 ```
 
 按 Ctrl+C 退出观察。
+
+> 注1：如果节点正确启动，应该能看到日志里显示，节点已经像见证节点一样正常下载区块数据。但是，不能出块，会出现错误信息 Block sealing failed     err="unauthorized signer" ，这是正常情况，因为此时你的节点还没有被DAO投票批准成为合法的记账节点。
+> 注2：如果日志中出现 BAD BLOCK 这样的错误，并且无法正常同步最新的区块链数据，那么表示节点设置有问题（或者区块链出了问题），请截屏或者复制日志发到节点交流群里，和大家进行讨论，探明问题原因。
+
 
 ### 进入节点控制台的方法
 
