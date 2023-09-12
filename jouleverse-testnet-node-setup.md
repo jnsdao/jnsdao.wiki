@@ -1,6 +1,7 @@
 # Jouleverse Testnet 搭建指南
 
 版本：
+* 1.2 evan.j 2023.9.12 修复keystone相关操作，避免权限问题。增补一些查看状态的操作和日志解释。
 * 1.1 evan.j 2023.9.11 增补了keystore教程链接，以及若干细节问题的解决方法
 * 1.0 evan.j 2023.9.6
 
@@ -56,7 +57,7 @@ cat > ~/id_rsa.testnet
 复制下面的内容：
 
 ```
-【id_rsa.testnet.txt 文件内容另行告知】
+【不要复制此处文档内容。请用 id_rsa.testnet.txt 文件内容，内容另行告知】
 ```
 
 粘贴到终端，回车，按下 Ctrl + D 键，保存退出。
@@ -135,10 +136,15 @@ sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data -it ubuntu:20.04 /
 仿照上面粘贴创建id_rsa.testnet文件的方法，把最初生成保存下来的testnet.keystore文件粘贴创建到云主机上：
 
 ```
-sudo cat > ~/data/testnet/keystore/testnet.keystore
+cat > ~/data/testnet.keystore
+
+粘贴keystore内容，按Ctrl+D，保存退出。再 cat 一下创建的文件，检查内容无误。然后把它拷贝到正确的位置：
+
+sudo cp ~/data/testnet.keystore ~/data/testnet/keystore/testnet.keystore
 ```
 
-粘贴keystore内容，按Ctrl+D，保存退出。
+> 注：直接 sudo cat > ~/data/testnet/keystore/testnet.keystore 会得到 Permission denied 错误。因此要拆分两步操作，先粘贴，再拷贝。
+
 
 然后再创建一个密码文件：
 
@@ -146,7 +152,7 @@ sudo cat > ~/data/testnet/keystore/testnet.keystore
 cat > ~/data/password-testnet.txt
 ```
 
-输入你的keystore文件的解锁密码，Ctrl+D保存退出。
+输入你的keystore文件的解锁密码，Ctrl+D保存退出。再 cat 一下创建的文件，检查内容无误。
 
 ---
 
@@ -155,6 +161,7 @@ cat > ~/data/password-testnet.txt
 ```
 ~
 |- id_rsa.testnet 下载软件包时用于验证身份的RSA私钥
+|- testnet.keystore 签块账户keystore文件（备份）
 |- testnet-node-20230906/ 测试节点软件包（含配置文件）
     |- geth 节点软件（链接）
     |- geth.vj1.11.2 节点软件（二进制文件）
@@ -173,7 +180,7 @@ cat > ~/data/password-testnet.txt
 运行命令，用docker启动节点：
 
 ```
-sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml -unlock '0x...【此处替换成你的签块账户地址】' --password /data/password-testnet.txt --mine
+sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml -unlock '0x...【单引号内清空，替换成你的签块账户地址】' --password /data/password-testnet.txt --mine
 ```
 
 确认节点已成功启动：
@@ -192,6 +199,24 @@ sudo docker logs -n 100 -f jouleverse-testnet
 
 > 注1：如果节点正确启动，应该能看到日志里显示，节点已经像见证节点一样正常下载区块数据。但是，不能出块，会出现错误信息 Block sealing failed     err="unauthorized signer" ，这是正常情况，因为此时你的节点还没有被DAO投票批准成为合法的记账节点。
 
+正确启动的节点，日志大致应该包含类似下面的内容：
+```
+INFO [09-11|14:42:11.833] Looking for peers                        peercount=2 tried=0 static=0
+
+peercount=2 已经连接到两个节点
+
+INFO [09-11|14:42:12.465] Imported new chain segment               blocks=1    txs=0 mgas=0.000 elapsed=4.701ms     mgasps=0.000 number=8170 hash=71b348..eff93c dirty=0.00B
+
+能够成功且持续从现有出块节点同步区块数据
+
+INFO [09-11|14:42:12.465] Commit new sealing work                  number=8171 sealhash=cc4d53..5bba57 uncles=0 txs=0 gas=0 fees=0 elapsed="202.81µs"
+WARN [09-11|14:42:12.465] Block sealing failed                     err="unauthorized signer"
+
+本节点尝试签块，但是因为还没有被投票通过，所以会显示错误“未授权的签块者”
+```
+
+在节点控制台输入命令 eth.blockNumber 应该能看到一个大于零而且持续在增加的数字，这是目前同步到的区块高度。数字持续增加，说明在持续同步最新区块。如果此处是0，或者不变，那么节点运行是有问题的。
+
 > 注2：如果日志中出现 BAD BLOCK 这样的错误，并且无法正常同步最新的区块链数据，那么表示节点设置有问题（或者区块链出了问题），请截屏或者复制日志发到节点交流群里，和大家进行讨论，探明问题原因。
 
 
@@ -201,19 +226,21 @@ sudo docker logs -n 100 -f jouleverse-testnet
 sudo docker exec -it jouleverse-testnet /j/geth attach /data/testnet/geth.ipc
 ```
 
-在节点控制台，可以执行节点命令，比如：
+在节点控制台（geth console），可以执行节点命令，比如：
 ```
 > eth.blockNumber 查看当前区块高度
 > eth.mining 查看是否正在记账（应该返回true）
 > eth.coinbase 查看接收记账收入的地址（默认和签块账户是同一个地址）
 ```
 
+注：节点控制台的命令前面的 > 是提示符，实际输入的时候请不要输入 > ，直接输入后面的命令即可！以下皆同。
+
 ### 更改接收记账收入的地址
 
 首先进入节点控制台，然后执行以下命令：
 
 ```
-> miner.setEtherbase("0x...【此处替换为最初准备好的收入接收地址】")
+> miner.setEtherbase('0x...【请将此处单引号内的内容全部清除，替换为最初准备好的收入接收地址】')
 ```
 
 确认一下变更：
@@ -243,6 +270,10 @@ MetaMask添加网络：
 
 告知自己的节点名称，IP地址，签块账户的地址，请其他节点在节点控制台投票！超过半数节点投票通过即可获批入网。
 
+最好粘贴一下你的节点运行日志，以便于投票的其他节点判断一下你的节点是否正常运行。否则，投票通过后无法出块，可能会卡住区块链。
+
+入网成功后，检查一下你是否正常参与出块了：
+
 ### 查看自己是否在签块者列表里
 
 进入节点控制台，执行：
@@ -253,17 +284,42 @@ MetaMask添加网络：
 
 看一下列表中是否有你自己的签块地址。
 
+### 查看最近轮次的出块情况
+
+进入节点控制台，执行：
+
+```
+> clique.status()
+```
+
+大致会看到类似这样的结果：
+```
+{
+  inturnPercent: 100,
+  numBlocks: 64,
+  sealerActivity: {
+    0x38885d668d422e07b1d3b205f021b2d4363051e9: 16,
+    0x3fc084c968e77f264803ef5af09e6d6f05228bea: 16,
+    0xaf3ecb17dfe77cd145bcbed98ca7c4c4a7c28414: 16,
+    0xb9e2af773e435dad23ef4ba77f006a56935e4040: 16
+  }
+}
+```
+
+首先看下是否有自己的签块地址和出块个数。其次看一下目前有几个节点，每个节点出了几个块。上面的数字可以看到最近64个区块，平均由4个节点在出，每个节点各出16个，非常均匀。
+
+
 ### 投票批准其他节点接入网络
 
 节点控制台执行：
 
 ```
-> clique.propose('0x...【待批准节点的签块地址】', true)
+> clique.propose('0x...【单引号内清空替换为待批准节点的签块地址】', true)
 ```
 
 撤销批准（反悔）：
 ```
-> clique.discard('0x...【待批准节点的签块地址】')
+> clique.discard('0x...【单引号内清空替换为待批准节点的签块地址】')
 ```
 
 ### 投票踢掉网络中的签块节点
@@ -271,12 +327,12 @@ MetaMask添加网络：
 节点控制台执行：
 
 ```
-> clique.propose('0x...【待批准节点的签块地址】', false)
+> clique.propose('0x...【单引号内清空替换为待批准节点的签块地址】', false)
 ```
 
 撤销踢人（反悔）：
 ```
-> clique.discard('0x...【待批准节点的签块地址】')
+> clique.discard('0x...【单引号内清空替换为待批准节点的签块地址】')
 ```
 
 ## 入网后，填写测试网节点信息采集表
