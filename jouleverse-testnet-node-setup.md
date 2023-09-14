@@ -1,6 +1,7 @@
 # Jouleverse Testnet 搭建指南
 
 版本：
+* 1.3 evan.j 2023.9.14 增补说明。添加FAQ。
 * 1.2 evan.j 2023.9.12 修复keystone相关操作，避免权限问题。增补一些查看状态的操作和日志解释。
 * 1.1 evan.j 2023.9.11 增补了keystore教程链接，以及若干细节问题的解决方法
 * 1.0 evan.j 2023.9.6
@@ -22,11 +23,11 @@
 
 ## 账户准备
 
-keystore是一种把私钥加密保存在文本文件中的技术。keystore文件是加密保存了私钥的文本文件（json格式）。可以用 https://vanity-eth.tk/ 这个工具生成。记住keystore对应的地址（下文称为“签块地址”），并把keystore文件下载到电脑上，重命名为testnet.keystore 。请妥善保管keystore文件并记住其解锁密码。稍后需要将该文件放到云主机上面去。
+keystore是一种把私钥加密保存在文本文件中的技术。keystore文件是加密保存了私钥的文本文件（json格式）。可以用 https://vanity-eth.tk/ 这个工具生成。记住keystore对应的地址0xAAA...（下文称为“签块地址”），并把keystore文件下载到电脑上，重命名为testnet.keystore 。请妥善保管keystore文件并记住其解锁密码。稍后需要将该文件放到云主机上面去。
 
 《教程：使用Vanity-ETH地址生成器创建keystore账户》：https://mp.weixin.qq.com/s/MUBWPodZ8V3_qqOcSTs8Aw
 
-另外挑选一个普通的地址（可以是MetaMask钱包地址，最好余额是零，以便于观察产生的记账收入），用来接收记账收入（手续费收入，如果你出快且打包了交易，交易支付的gas fee就会转入该地址）。下文称为“收入地址”。
+另外挑选一个普通的地址0xBBB...（可以是MetaMask钱包地址，最好余额是零，以便于观察产生的记账收入），用来接收记账收入（手续费收入，如果你出快且打包了交易，交易支付的gas fee就会转入该地址）。下文称为“收入地址”。
 
 ## 购买云主机
 
@@ -137,9 +138,23 @@ sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data -it ubuntu:20.04 /
 
 ```
 cat > ~/data/testnet.keystore
+```
 
-粘贴keystore内容，按Ctrl+D，保存退出。再 cat 一下创建的文件，检查内容无误。然后把它拷贝到正确的位置：
+粘贴keystore内容，按Ctrl+D，保存退出。
 
+确认一下文件内容正确：
+```
+cat ~/data/testnet.keystore
+```
+
+内容应该类似这样：
+```
+{"address":"0x38885d668d422e07b1d3b205f021b2d4363051e9","crypto":{"kdf":"pbkdf2","kdfparams":{"c":262144,"dklen":32,"prf":"hmac-sha256","salt":"6a2017.......41d4e5aa516f706a"},"cipher":"aes-128-ctr","ciphertext":"12b662d.....e332","cipherparams":{"iv":"a29fb2....6d4f95769822"},"mac":"85e521....63f8d0b"},"id":"a30fe...-....-....-....-....bc57cbe2e","version":3}
+```
+
+把它拷贝到正确的位置：
+
+```
 sudo cp ~/data/testnet.keystore ~/data/testnet/keystore/testnet.keystore
 ```
 
@@ -152,7 +167,13 @@ sudo cp ~/data/testnet.keystore ~/data/testnet/keystore/testnet.keystore
 cat > ~/data/password-testnet.txt
 ```
 
-输入你的keystore文件的解锁密码，Ctrl+D保存退出。再 cat 一下创建的文件，检查内容无误。
+输入你的keystore文件的解锁密码，Ctrl+D保存退出。
+
+确认一下文件内容正确：
+```
+cat ~/data/password-testnet.txt
+```
+
 
 ---
 
@@ -177,11 +198,13 @@ cat > ~/data/password-testnet.txt
 
 ## 启动测试网节点
 
-运行命令，用docker启动节点：
+运行命令，用docker启动节点：（注意把你的签块地址和记账收入接收地址替换到下方单引号里面）
 
 ```
-sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml -unlock '0x...【单引号内清空，替换成你的签块账户地址】' --password /data/password-testnet.txt --mine
+sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml --snapshot=false --unlock '这里替换成你的签块账户地址0xAAA...' --password /data/password-testnet.txt --mine --miner.etherbase '这里替换为你接收记账收入的地址0xBBB...'
 ```
+
+> 注：注意必须有 --snapshot=false 参数，关闭snapshot，否则会出现BAD BLOCK签坏块的错误。
 
 确认节点已成功启动：
 
@@ -189,7 +212,11 @@ sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse
 sudo docker ps
 ```
 
+观察节点运行日志，确信节点已正常同步区块链数据，只是不能签署区块（还需要现有节点网络投票批准你节点加入记账）。
+
 ### 观察节点运行日志的方法
+
+在Linux终端运行命令：
 
 ```
 sudo docker logs -n 100 -f jouleverse-testnet
@@ -222,6 +249,8 @@ WARN [09-11|14:42:12.465] Block sealing failed                     err="unauthor
 
 ### 进入节点控制台的方法
 
+在Linux终端运行命令：（请注意区分Linux终端命令和节点控制台命令，二者运行环境不同）
+
 ```
 sudo docker exec -it jouleverse-testnet /j/geth attach /data/testnet/geth.ipc
 ```
@@ -233,14 +262,16 @@ sudo docker exec -it jouleverse-testnet /j/geth attach /data/testnet/geth.ipc
 > eth.coinbase 查看接收记账收入的地址（默认和签块账户是同一个地址）
 ```
 
-注：节点控制台的命令前面的 > 是提示符，实际输入的时候请不要输入 > ，直接输入后面的命令即可！以下皆同。
+> 注：节点控制台的命令前面的 > 是提示符，实际输入的时候请不要输入 > ，直接输入后面的命令即可！以下皆同。
 
 ### 更改接收记账收入的地址
+
+> 注：启动节点时使用 --miner.etherbase '0xBBB...' 设置。不需要此处手工更改。在控制台手工更改的值，在节点重启后会被重置。
 
 首先进入节点控制台，然后执行以下命令：
 
 ```
-> miner.setEtherbase('0x...【请将此处单引号内的内容全部清除，替换为最初准备好的收入接收地址】')
+> miner.setEtherbase('此处替换为记账收入接收地址0xBBB...')
 ```
 
 确认一下变更：
@@ -314,12 +345,12 @@ MetaMask添加网络：
 节点控制台执行：
 
 ```
-> clique.propose('0x...【单引号内清空替换为待批准节点的签块地址】', true)
+> clique.propose('替换为待批准节点的签块地址0x...', true)
 ```
 
 撤销批准（反悔）：
 ```
-> clique.discard('0x...【单引号内清空替换为待批准节点的签块地址】')
+> clique.discard('替换为待批准节点的签块地址0x...')
 ```
 
 ### 投票踢掉网络中的签块节点
@@ -327,12 +358,12 @@ MetaMask添加网络：
 节点控制台执行：
 
 ```
-> clique.propose('0x...【单引号内清空替换为待批准节点的签块地址】', false)
+> clique.propose('替换为待批准节点的签块地址0x...', false)
 ```
 
 撤销踢人（反悔）：
 ```
-> clique.discard('0x...【单引号内清空替换为待批准节点的签块地址】')
+> clique.discard('替换为待批准节点的签块地址0x...')
 ```
 
 ## 入网后，填写测试网节点信息采集表
@@ -341,3 +372,78 @@ MetaMask添加网络：
 
 腾讯表单，链接：https://docs.qq.com/form/page/DTGtXWkljbEJHbnZJ
 
+
+## FAQ
+
+### 如何重启节点？
+
+重新运行节点的步骤：
+
+1. 停止旧节点： ```sudo docker stop jouleverse-testnet```
+2. 先删除旧容器：```sudo docker container rm jouleverse-testnet```
+3. 启动新节点： ```sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml --snapshot=false --unlock '这里替换成你的签块账户地址0xAAA...' --password /data/password-testnet.txt --mine --miner.etherbase '这里替换为你接收记账收入的地址0xBBB...'```
+
+
+### 如何从BAD BLOCK错误中恢复？
+
+当BAD BLOCK错误卡住节点网络无法出块时，可采用如下办法恢复：
+
+1. 查看节点运行日志，定位BAD BLOCK错误的区块高度
+
+终端命令： ```sudo docker logs -n 100 -f jouleverse-testnet```
+
+如果最近100条日志看不到，那就看200、300…… 直到发现类似这样的错误信息：
+
+```
+########## BAD BLOCK #########
+Chain config: Chain ID:  3888 (unknown)
+Consensus: Clique (proof-of-authority)
+
+...
+
+Number: 17102
+Hash: 0xbf09bc44473d95052435991dec39a1fb70fd49a0bd1cb3cff9044164987bd9c4
+	 0: cumulative: 21000 gas: 21000 contract: 0x0000000000000000000000000000000000000000 status: 1 tx: 0x7c383c7964b74f97fad138bf144254020936d5b6e849b152c5185d826e4f015d logs: [] bloom: 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 state:
+
+
+Error: invalid merkle root (remote: 309aed67b7fd05cfe675f21a83358cc382162f4fefa25900f2f93f113f62857d local: c8de6162a545d388470ff76b503c502516013e2acbe8a04be3e89b5e8ba7be9c)
+##############################
+```
+
+2. 定位签坏块的节点是谁
+
+节点控制台执行：> ```clique.getSnapshot()```
+
+可以看到类似这样的结果：
+```
+{
+  hash: "0x2a234cfd9dd8c3d6d10b87bcdded559270fb443c6b2d8e0e1091078fd26a24dc",
+  number: 17101,
+  recents: {
+    17099: "0xb9e2af773e435dad23ef4ba77f006a56935e4040",
+    17100: "0x38885d668d422e07b1d3b205f021b2d4363051e9",
+    17101: "0x3fc084c968e77f264803ef5af09e6d6f05228bea"
+  },
+  signers: {
+    0x38885d668d422e07b1d3b205f021b2d4363051e9: {},
+    0x3fc084c968e77f264803ef5af09e6d6f05228bea: {},
+    0xaed47a0abf3c7a190a5a864428a15870e8d30e49: {},
+    0xaf3ecb17dfe77cd145bcbed98ca7c4c4a7c28414: {},
+    0xb9e2af773e435dad23ef4ba77f006a56935e4040: {}
+  },
+  ...
+```
+
+这里，recents就是最近的区块高度的签块人。可以看到，最后一个区块就是17101。到17102就坏块了。
+
+那么这个17102坏块是谁签的呢？看signers列表，它是按顺序轮流签块的，所以猜测会是0x3fc0....（17101的signer）的下一顺位即0xaed4...
+
+0xaed4... 自己在控制台执行 clique.getSnapshot() 会看到recents比其他人多一个 17102，而且自己会检查出来这是个坏块。
+
+3. 坏块的签署者回滚一个区块
+
+先重启节点，修复问题（比如关闭snapshot）。
+
+然后在节点控制台执行命令：> ```debug.setHead('0x42cc')``` 回滚到17101区块。
+
+观察。应该可以恢复轮流出块了。问题解决。
