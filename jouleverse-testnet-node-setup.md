@@ -1,6 +1,7 @@
 # Jouleverse Testnet 搭建指南
 
 版本：
+* 1.4 evan.j 2023.9.15 删除节点启动更改etherbase的参数。
 * 1.3 evan.j 2023.9.14 增补说明。添加FAQ。
 * 1.2 evan.j 2023.9.12 修复keystone相关操作，避免权限问题。增补一些查看状态的操作和日志解释。
 * 1.1 evan.j 2023.9.11 增补了keystore教程链接，以及若干细节问题的解决方法
@@ -201,10 +202,12 @@ cat ~/data/password-testnet.txt
 运行命令，用docker启动节点：（注意把你的签块地址和记账收入接收地址替换到下方单引号里面）
 
 ```
-sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml --snapshot=false --unlock '这里替换成你的签块账户地址0xAAA...' --password /data/password-testnet.txt --mine --miner.etherbase '这里替换为你接收记账收入的地址0xBBB...'
+sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml --snapshot=false --unlock '这里替换成你的签块账户地址0xAAA...' --password /data/password-testnet.txt --mine 
 ```
 
-> 注：注意必须有 --snapshot=false 参数，关闭snapshot，否则会出现BAD BLOCK签坏块的错误。
+> 注1：注意必须有 --snapshot=false 参数，关闭snapshot，否则会出现BAD BLOCK签坏块的错误。
+
+> 注2：clique使用etherbase作为默认的签块地址，不可以在启动的时候加参数 --miner.etherbase '0xBBB...' 来更改地址，否则会启动失败，报告错误： Fatal: Failed to start mining: signer missing: unknown account
 
 确认节点已成功启动：
 
@@ -266,7 +269,7 @@ sudo docker exec -it jouleverse-testnet /j/geth attach /data/testnet/geth.ipc
 
 ### 更改接收记账收入的地址
 
-> 注：启动节点时使用 --miner.etherbase '0xBBB...' 设置。不需要此处手工更改。在控制台手工更改的值，在节点重启后会被重置。
+> 注：在控制台手工更改miner.etherbase，在节点重启后会被重置。也就是说，每次重启节点都会自动恢复成签块地址接收记账收入。
 
 首先进入节点控制台，然后执行以下命令：
 
@@ -381,7 +384,7 @@ MetaMask添加网络：
 
 1. 停止旧节点： ```sudo docker stop jouleverse-testnet```
 2. 先删除旧容器：```sudo docker container rm jouleverse-testnet```
-3. 启动新节点： ```sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml --snapshot=false --unlock '这里替换成你的签块账户地址0xAAA...' --password /data/password-testnet.txt --mine --miner.etherbase '这里替换为你接收记账收入的地址0xBBB...'```
+3. 启动新节点： ```sudo docker run -v ~/testnet-node-20230906:/j -v ~/data:/data --name "jouleverse-testnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-testnet.toml --snapshot=false --unlock '这里替换成你的签块账户地址0xAAA...' --password /data/password-testnet.txt --mine
 
 
 ### 如何从BAD BLOCK错误中恢复？
