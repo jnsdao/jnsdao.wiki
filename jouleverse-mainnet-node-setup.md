@@ -1,6 +1,7 @@
 # Jouleverse Mainnet 节点搭建指南
 
 版本：
+* 1.1 evan.j 2023.10.4 fix ports
 * 1.0 evan.j 2023.9.29
 
 ## PoWh激励标准
@@ -10,7 +11,7 @@
 ## 简明步骤
 
 1. 准备keystore账户，用户签名出块
-2. 准备独立云主机、独立IP，最低配置（2核4G内存40G硬盘），Ubuntu 20.04 Linux带docker，防火墙打开40311/tcp和40311/udp （见证节点请再打开9501/tcp）
+2. 准备独立云主机、独立IP，最低配置（2核4G内存40G硬盘），Ubuntu 20.04 Linux带docker，防火墙打开30311/tcp和30311/udp （见证节点请再打开8501/tcp）【注意与testnet端口号皆有不同】
 3. 下载节点软件包 jouleverse-node-20230926.tar.gz ，并启动节点
 4. 在节点群里通知其他节点投票，批准自己节点入网
 5. 入网后，填写主网节点信息采集表
@@ -45,7 +46,7 @@
 
 启动见证节点（前台方式，按Ctrl+C键中止运行）：
 ```
-sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 40311:40311/tcp -p 40311:40311/udp -it ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts
+sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -it ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts
 ```
 
 观察节点运行日志，应该能够找到其他节点并开始同步区块链，出现类似这样的日志：
@@ -58,7 +59,7 @@ INFO [09-28|12:52:50.256] Imported new chain segment               blocks=2048 t
 
 按下 Ctrl+C 中止节点运行，重新以下述命令后台运行节点（关闭远程终端后会持续运行）：
 ```
-sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 40311:40311/tcp -p 40311:40311/udp -p 9501:9501 -d ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts
+sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -d ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts
 ```
 
 确认节点成功运行：```sudo docker ps```
@@ -73,7 +74,7 @@ sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleve
 
 启动记账节点（前台方式，按Ctrl+C键中止运行）：
 ```
-sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 40311:40311/tcp -p 40311:40311/udp -it ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine
+sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -it ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine
 ```
 注：请将 0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c 替换为你自己的mainnet.keystore主网签块账户地址。
 
@@ -84,7 +85,7 @@ WARN [09-28|12:52:18.033] Block sealing failed                     err="unauthor
 
 按下 Ctrl+C 中止节点运行，重新以下述命令后台运行节点（关闭远程终端后会持续运行）：
 ```
-sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 40311:40311/tcp -p 40311:40311/udp -d ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine
+sudo docker run -v ~/jouleverse-node-20230926:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -d ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine
 ```
 注：请将 0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c 替换为你自己的mainnet.keystore主网签块账户地址。
 
