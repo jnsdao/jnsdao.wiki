@@ -1,6 +1,7 @@
 # Jouleverse Mainnet 节点搭建指南
 
 版本：
+* 1.3 evan.j: 2023.10.24 简化节点运行步骤；添加备份nodekey的方法
 * 1.2 evan.j 2023.10.7 use rc 20231007
 * 1.1 evan.j 2023.10.4 fix ports
 * 1.0 evan.j 2023.9.29
@@ -41,9 +42,23 @@ wget https://github.com/Jouleverse/jouleverse-node/archive/refs/tags/jouleverse-
 
 ## 初始化数据目录
 
-创建目录（若创建过就不需要了）：```mkdir ~/data```
+如果是第一次运行节点：
 
-初始化mainnet数据目录：```sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data -it ubuntu:20.04 /j/geth init --datadir /data/mainnet /j/genesis-mainnet.json```
+> 创建目录（若创建过就不需要了）：```mkdir ~/data```
+
+> 初始化mainnet数据目录：```sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data -it ubuntu:20.04 /j/geth init --datadir /data/mainnet /j/genesis-mainnet.json```
+
+如果是重做节点数据，重新运行节点，但是希望保持节点id和enode不变（方法关键在于备份nodekey）：
+
+> 备份nodekey：```sudo cp ~/data/mainnet/geth/nodekey ~/data/nodekey```
+
+> 查看一下备份的nodekey：```sudo cat ~/data/nodekey && echo``` 内容应该是一个十六进制字符串（没有开头的0x）
+
+> 删除节点数据：```sudo mv ~/data/mainnet ~/data/mainnet.old```
+
+> 重新初始化mainnet数据目录：命令同上
+
+> 把刚刚备份的nodekey文件拷贝到新的mainnet目录里：```sudo cp ~/data/nodekey ~/data/mainnet/geth/nodekey```
 
 ---
 如果要启动记账节点，则还需要创建mainnet.keystore和password-mainnet.txt两个文件：（见证节点不需要）
@@ -54,12 +69,14 @@ wget https://github.com/Jouleverse/jouleverse-node/archive/refs/tags/jouleverse-
 
 ## 选项一：启动见证节点
 
-一条命令删除所有stopped容器（当遇到提示容器已存在错误时可随时执行）：```sudo docker container prune```
+一条命令清除所有已停止的容器（当遇到提示容器已存在错误时可随时执行）：```sudo docker container prune```
 
-启动见证节点（前台方式，按Ctrl+C键中止运行）：
-```
-sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -it ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts
-```
+启动见证节点。执行下述命令，后台运行节点（关闭远程终端后会持续运行）：
+``` sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -d ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts ```
+
+确认节点成功运行：```sudo docker ps```
+
+检查后台运行节点的日志：```sudo docker logs -n 100 -f jouleverse-mainnet```
 
 观察节点运行日志，应该能够找到其他节点并开始同步区块链，出现类似这样的日志：
 ```
@@ -69,41 +86,29 @@ INFO [09-28|12:52:46.944] Imported new chain segment               blocks=2048 t
 INFO [09-28|12:52:50.256] Imported new chain segment               blocks=2048 txs=1  mgas=0.021 elapsed=3.291s      mgasps=0.006 number=44087 hash=3ed781..448020 age=11mo2w5d  dirty=2.69KiB
 ```
 
-按下 Ctrl+C 中止节点运行，重新以下述命令后台运行节点（关闭远程终端后会持续运行）：
-```
-sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -d ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts
-```
-
-确认节点成功运行：```sudo docker ps```
-
-检查后台运行节点的日志（需要时使用）：```sudo docker logs -n 100 -f jouleverse-mainnet```
+日志不断产生，持续同步区块，则说明节点正常运行了！（随时按 Ctrl + C 退出查看日志 —— 不会中止节点运行）
 
 进入后台运行节点的控制台（需要时使用）：```sudo docker exec -it jouleverse-mainnet /j/geth attach /data/mainnet/geth.ipc```
 
 ## 选项二：启动记账节点
 
-一条命令删除所有stopped容器（如果提示容器已存在错误的话）：```sudo docker container prune```
+一条命令清除所有已停止的容器（当遇到提示容器已存在错误时可随时执行）：```sudo docker container prune```
 
-启动记账节点（前台方式，按Ctrl+C键中止运行）：
-```
-sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -it ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine
-```
-注：请将 0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c 替换为你自己的mainnet.keystore主网签块账户地址。
+启动记账节点，以下述命令后台运行节点（关闭远程终端后会持续运行）：
+``` sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -d ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine ```
+
+<small>**注：请将 0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c 替换为你自己的mainnet.keystore主网签块账户地址。**</small>
+
+确认节点成功运行：```sudo docker ps```
+
+检查后台运行节点的日志（需要时使用）：```sudo docker logs -n 100 -f jouleverse-mainnet```
 
 观察节点运行日志，应该能够找到其他节点并开始同步区块链（日志同上），同时，还应该能看到尝试出块和“未授权的签块者”错误信息，类似：
 ```
 WARN [09-28|12:52:18.033] Block sealing failed                     err="unauthorized signer"
 ```
 
-按下 Ctrl+C 中止节点运行，删除容器（命令见上方），重新以下述命令后台运行节点（关闭远程终端后会持续运行）：
-```
-sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -d ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine
-```
-注：请将 0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c 替换为你自己的mainnet.keystore主网签块账户地址。
-
-确认节点成功运行：```sudo docker ps```
-
-检查后台运行节点的日志（需要时使用）：```sudo docker logs -n 100 -f jouleverse-mainnet```
+日志不断产生，持续同步区块，则说明节点正常运行了！（随时按 Ctrl + C 退出查看日志 —— 不会中止节点运行）
 
 进入后台运行节点的控制台（需要时使用）：```sudo docker exec -it jouleverse-mainnet /j/geth attach /data/mainnet/geth.ipc```
 
