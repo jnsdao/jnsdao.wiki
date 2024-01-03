@@ -1,6 +1,7 @@
 # Jouleverse Mainnet 节点搭建指南
 
 版本：
+* 1.4 evan.j: 2024.1.3 节点包改用最新的rc 20240103
 * 1.3 evan.j: 2023.10.24 简化节点运行步骤；添加备份nodekey的方法
 * 1.2 evan.j 2023.10.7 use rc 20231007
 * 1.1 evan.j 2023.10.4 fix ports
@@ -14,7 +15,7 @@
 
 1. 准备keystore账户，用户签名出块
 2. 准备独立云主机、独立IP，最低配置（2核4G内存40G硬盘），Ubuntu 20.04 Linux带docker，防火墙打开30311/tcp和30311/udp （见证节点请再打开8501/tcp）【注意与testnet端口号皆有不同】
-3. 下载节点软件包 jouleverse-node-20231007.tar.gz ，并启动节点
+3. 下载节点软件包 jouleverse-node-20240103.tar.gz ，并启动节点
 4. 在节点群里通知其他节点投票，批准自己节点入网
 5. 入网后，填写主网节点信息采集表
 
@@ -22,21 +23,21 @@
 
 ## 准备工作
 
-登陆云主机控制台，从github repo下载rc 20231007版本的软件包：
+登陆云主机控制台，从github repo下载rc 20240103版本的软件包：
 ```
-wget https://github.com/Jouleverse/jouleverse-node/archive/refs/tags/jouleverse-node-20231007.tar.gz
+wget https://github.com/Jouleverse/jouleverse-node/archive/refs/tags/jouleverse-node-20240103.tar.gz
 ```
 
-检查shasum： ``` shasum jouleverse-node-20231007.tar.gz ``` 
+检查shasum： ``` shasum jouleverse-node-20240103.tar.gz ``` 
 结果应该是 
 ```
-999a287eacc7a05d308007a63dc6a1dd707cf217  jouleverse-node-20231007.tar.gz
+e416391a4eff48fb11c64373ad1c2c60b06a8051  jouleverse-node-20240103.tar.gz
 ```
 这证明软件包未损坏或被篡改。
 
-解压缩：```tar xvfz jouleverse-node-20231007.tar.gz```
+解压缩：```tar xvfz jouleverse-node-20240103.tar.gz```
 
-解压缩出来的目录名称需要改一下：```mv jouleverse-node-jouleverse-node-20231007 jouleverse-node-20231007```
+解压缩出来的目录名称需要改一下：```mv jouleverse-node-jouleverse-node-20240103 jouleverse-node-20240103```
 
 拉docker镜像（如果拉过就不需要了）：```sudo docker pull ubuntu:20.04```
 
@@ -46,7 +47,7 @@ wget https://github.com/Jouleverse/jouleverse-node/archive/refs/tags/jouleverse-
 
 > 创建目录（若创建过就不需要了）：```mkdir ~/data```
 
-> 初始化mainnet数据目录：```sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data -it ubuntu:20.04 /j/geth init --datadir /data/mainnet /j/genesis-mainnet.json```
+> 初始化mainnet数据目录：```sudo docker run -v ~/jouleverse-node-20240103:/j -v ~/data:/data -it ubuntu:20.04 /j/geth init --datadir /data/mainnet /j/genesis-mainnet.json```
 
 如果是重做节点数据，重新运行节点，但是希望保持节点id和enode不变（方法关键在于备份nodekey）：
 
@@ -72,7 +73,7 @@ wget https://github.com/Jouleverse/jouleverse-node/archive/refs/tags/jouleverse-
 一条命令清除所有已停止的容器（当遇到提示容器已存在错误时可随时执行）：```sudo docker container prune```
 
 启动见证节点。执行下述命令，后台运行节点（关闭远程终端后会持续运行）：
-``` sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -d ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts ```
+``` sudo docker run -v ~/jouleverse-node-20240103:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -p 8501:8501 -d ubuntu:20.04 /j/geth --config /j/node-mainnet-witness.toml --snapshot=false --ignore-legacy-receipts ```
 
 确认节点成功运行：```sudo docker ps```
 
@@ -95,7 +96,7 @@ INFO [09-28|12:52:50.256] Imported new chain segment               blocks=2048 t
 一条命令清除所有已停止的容器（当遇到提示容器已存在错误时可随时执行）：```sudo docker container prune```
 
 启动记账节点，以下述命令后台运行节点（关闭远程终端后会持续运行）：
-``` sudo docker run -v ~/jouleverse-node-20231007:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -d ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine ```
+``` sudo docker run -v ~/jouleverse-node-20240103:/j -v ~/data:/data --name "jouleverse-mainnet" -p 30311:30311/tcp -p 30311:30311/udp -d ubuntu:20.04 /j/geth --config /j/node-mainnet-miner.toml --snapshot=false --ignore-legacy-receipts --unlock '0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c' --password /data/password-mainnet.txt --mine ```
 
 <small>**注：请将 0xddbe0d8374c6180e1a62249ad5caa7e4b64c0f4c 替换为你自己的mainnet.keystore主网签块账户地址。**</small>
 
