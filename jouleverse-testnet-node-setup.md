@@ -1,3 +1,5 @@
+注意：本教程最新版本已迁移至Jouleverse/jouleverse-node wiki，请移步查看：https://github.com/Jouleverse/jouleverse-node/wiki
+
 # Jouleverse Testnet 搭建指南
 
 版本：
